@@ -22,5 +22,5 @@ npm run build    # production build in dist/
 
 - `src/domain/` — the models (pure functions) and their tests
 - `src/data/` — browser storage and demo data
-- `src/screens/` — the five screens: Add, Transactions, Categories, Budgets, Insights
+- `src/screens/` — the six screens: Dashboard, Add, Transactions, Categories, Budgets, Insights
 - `docs/MODELS.md` — formulas, worked examples and test results for the project report

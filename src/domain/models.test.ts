@@ -1,8 +1,8 @@
 import { categoryShares } from './categoryShare';
-import { backtest, exponentialSmoothing, linearFit, linearRegression, mae, movingAverage } from './forecast';
-import { budgetStatus, monitorBudget, projectMonthEnd } from './budgetMonitor';
+import { backtest, compareModels, exponentialSmoothing, linearFit, linearRegression, mae, movingAverage } from './forecast';
+import { budgetStatus, monitorBudget, monitorMonth, projectMonthEnd } from './budgetMonitor';
 import { averageRate, savingsByMonth, savingsTrend } from './savings';
-import { addMonths, daysInMonth, monthlySeries, monthsBetween } from './months';
+import { addMonths, completeMonths, daysInMonth, monthlySeries, monthsBetween } from './months';
 import type { Transaction } from './types';
 
 const txn = (date: string, type: 'income' | 'expense', amount: number, category: string): Transaction =>
@@ -84,7 +84,33 @@ describe('forecast models', () => {
   });
 });
 
+describe('compareModels and completeMonths', () => {
+  it('picks the model with the lowest backtest MAE', () => {
+    const { results, best } = compareModels([2, 4, 6, 8]);
+    expect(results).toHaveLength(3);
+    expect(best.name).toBe('Linear regression');
+    expect(best.forecast).toBe(10);
+  });
+  it('uses only complete months, from the first transaction to last month', () => {
+    const txns = [txn('2026-08-15', 'expense', 1, 'Food'), txn('2026-11-02', 'expense', 1, 'Food')];
+    expect(completeMonths(txns, '2026-11')).toEqual(['2026-08', '2026-09', '2026-10']);
+    expect(completeMonths([txn('2026-11-02', 'expense', 1, 'Food')], '2026-11')).toEqual([]);
+  });
+});
+
 describe('budget monitoring', () => {
+  it('monitors every category for the current month, treating rent as fixed', () => {
+    const txns = [txn('2026-11-03', 'expense', 12000, 'Rent'), txn('2026-11-05', 'expense', 4000, 'Food'), txn('2026-10-05', 'expense', 999, 'Food')];
+    const rows = monitorMonth(txns, [{ category: 'Rent', limit: 12000 }, { category: 'Food', limit: 9000 }], '2026-11-10');
+    const rent = rows.find((r) => r.category === 'Rent')!;
+    const food = rows.find((r) => r.category === 'Food')!;
+    expect(rent.projected).toBe(12000);
+    expect(food.spent).toBe(4000);
+    expect(food.projected).toBe(12000); // 4000 / 10 days × 30
+    expect(food.projectedStatus).toBe('over');
+    expect(rows.find((r) => r.category === 'Health')!.limit).toBe(0);
+  });
+
   it('projects month-end spend from the daily run rate', () => {
     expect(projectMonthEnd(3000, 10, 30)).toBe(9000);
     expect(projectMonthEnd(3000, 0, 30)).toBe(3000);

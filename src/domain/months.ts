@@ -21,6 +21,13 @@ export function monthsBetween(from: string, to: string): string[] {
   return out;
 }
 
+/** Complete months with data, from the first transaction's month to the month before `current`. */
+export function completeMonths(txns: Transaction[], current: string): string[] {
+  const first = txns.reduce((min, t) => (monthOf(t.date) < min ? monthOf(t.date) : min), current);
+  const last = addMonths(current, -1);
+  return first <= last ? monthsBetween(first, last) : [];
+}
+
 /** Total amount of one type per month (optionally one category), 0 for empty months. */
 export function monthlySeries(txns: Transaction[], type: TxnType, months: string[], category?: string): number[] {
   const totals = new Map<string, number>(months.map((m) => [m, 0]));

@@ -93,3 +93,13 @@ tr.best td { background: color-mix(in srgb, var(--pos) 12%, transparent); }
 .kpi b { font-size: 1.4rem; }
 .kpi .formula { margin: 0; }
 .kpi.best { border-color: var(--pos); }
+.kpis.four { margin-top: 0; }
+.kpis.four .kpi { background: var(--card); }
+.grid2 { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+.grid2 > .card { margin-bottom: 0; }
+.stack { display: grid; gap: 16px; }
+.stack .card { margin-bottom: 0; }
+.grid2 + .card { margin-top: 16px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+.alerts { display: grid; gap: 10px; }
+.big { font-size: 1.6rem; display: block; }

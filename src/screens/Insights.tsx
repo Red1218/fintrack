@@ -1,9 +1,9 @@
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Finance } from '../data/store';
 import { todayISO } from '../data/seed';
-import { backtest, linearFit, MODELS } from '../domain/forecast';
+import { compareModels, linearFit, MODELS } from '../domain/forecast';
 import { formatCurrency } from '../domain/money';
-import { addMonths, monthOf, monthlySeries, monthsBetween } from '../domain/months';
+import { addMonths, completeMonths, monthlySeries } from '../domain/months';
 import { averageRate, savingsByMonth, savingsTrend } from '../domain/savings';
 import { EXPENSE_CATEGORIES } from '../domain/types';
 
@@ -14,9 +14,8 @@ export function Insights({ finance }: { finance: Finance }) {
   const { transactions } = finance;
   const current = todayISO().slice(0, 7);
   const lastComplete = addMonths(current, -1);
-  const first = transactions.reduce((min, t) => (monthOf(t.date) < min ? monthOf(t.date) : min), current);
   // Models train on complete months only; the running month would look artificially low.
-  const months = first <= lastComplete ? monthsBetween(first, lastComplete) : [];
+  const months = completeMonths(transactions, current);
 
   if (months.length < HOLDOUT + 1) {
     return <div className="card"><h2>Insights</h2><p className="muted">Need at least {HOLDOUT + 1} complete months of data. Add more transactions or reset the demo data.</p></div>;
@@ -24,8 +23,7 @@ export function Insights({ finance }: { finance: Finance }) {
 
   const expenses = monthlySeries(transactions, 'expense', months);
   const income = monthlySeries(transactions, 'income', months);
-  const results = MODELS.map((m) => ({ ...m, forecast: m.predict(expenses), test: backtest(expenses, m.predict, HOLDOUT) }));
-  const best = results.reduce((a, b) => (b.test.mae < a.test.mae ? b : a));
+  const { results, best } = compareModels(expenses, HOLDOUT);
   const { a, b } = linearFit(expenses);
 
   const perCategory = EXPENSE_CATEGORIES.map((category) => {

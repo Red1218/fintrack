@@ -1,4 +1,6 @@
 import { budgetProgress, type BudgetProgress } from './budget';
+import { daysInMonth, monthlySeries } from './months';
+import { EXPENSE_CATEGORIES, FIXED_CATEGORIES, type Budget, type Transaction } from './types';
 
 export type BudgetStatus = 'ok' | 'warning' | 'over';
 
@@ -35,4 +37,19 @@ export function monitorBudget(spent: number, limit: number, daysElapsed: number,
     status: budgetStatus(spent, limit),
     projectedStatus: budgetStatus(projected, limit),
   };
+}
+
+export interface CategoryBudget extends BudgetMonitor {
+  category: string;
+}
+
+/** Monitors every expense category for the month containing `today` (YYYY-MM-DD). */
+export function monitorMonth(txns: Transaction[], budgets: Budget[], today: string): CategoryBudget[] {
+  const month = today.slice(0, 7);
+  const elapsed = Number(today.slice(8, 10));
+  return EXPENSE_CATEGORIES.map((category) => {
+    const limit = budgets.find((b) => b.category === category)?.limit ?? 0;
+    const [spent] = monthlySeries(txns, 'expense', [month], category);
+    return { category, ...monitorBudget(spent, limit, elapsed, daysInMonth(month), FIXED_CATEGORIES.includes(category)) };
+  });
 }

@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFinance } from './data/store';
 import { AddTransaction } from './screens/AddTransaction';
 import { Budgets } from './screens/Budgets';
 import { CategorySpending } from './screens/CategorySpending';
+import { Dashboard } from './screens/Dashboard';
 import { Insights } from './screens/Insights';
 import { Transactions } from './screens/Transactions';
 
 const TABS = [
+  { id: 'dashboard', label: 'Dashboard', Screen: Dashboard },
   { id: 'add', label: 'Add', Screen: AddTransaction },
   { id: 'list', label: 'Transactions', Screen: Transactions },
   { id: 'categories', label: 'Categories', Screen: CategorySpending },
@@ -14,10 +16,23 @@ const TABS = [
   { id: 'insights', label: 'Insights', Screen: Insights },
 ] as const;
 
+type TabId = (typeof TABS)[number]['id'];
+// The tab lives in the URL hash (#budgets etc.), so a refresh stays put and each screen has its own link.
+const tabFromHash = (): TabId => TABS.find((t) => `#${t.id}` === location.hash)?.id ?? 'dashboard';
+
 export default function App() {
   const finance = useFinance();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('insights');
+  const [tab, setTabState] = useState<TabId>(tabFromHash);
   const { Screen } = TABS.find((t) => t.id === tab)!;
+
+  useEffect(() => {
+    const onHash = () => setTabState(tabFromHash());
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
+  const setTab = (id: TabId) => {
+    location.hash = id;
+  };
 
   return (
     <div className="app">

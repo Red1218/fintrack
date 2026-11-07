@@ -130,7 +130,7 @@ The trend reuses the regression from 2b. A positive b means savings are improvin
 
 ## Testing
 
-Run with `npm test`. There are 35 tests. Each formula above has at least one hand-computed case, plus edge cases:
+Run with `npm test`. There are 38 tests. Each formula above has at least one hand-computed case, plus edge cases:
 
 - empty data is rejected
 - a single month gives a flat regression line

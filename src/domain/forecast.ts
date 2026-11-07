@@ -79,6 +79,17 @@ export function backtest(y: number[], predict: (y: number[]) => number, holdout 
   return { actual, predicted, mae: mae(actual, predicted) };
 }
 
+export interface ModelResult extends ForecastModel {
+  forecast: number;
+  test: Backtest;
+}
+
+/** Runs every model on the series, backtests each one, and picks the lowest MAE (first wins a tie). */
+export function compareModels(y: number[], holdout = 2): { results: ModelResult[]; best: ModelResult } {
+  const results = MODELS.map((m) => ({ ...m, forecast: m.predict(y), test: backtest(y, m.predict, holdout) }));
+  return { results, best: results.reduce((a, b) => (b.test.mae < a.test.mae ? b : a)) };
+}
+
 export const MODELS: ForecastModel[] = [
   { name: 'Moving average (3 months)', formula: 'ŷ = (yₙ + yₙ₋₁ + yₙ₋₂) / 3', predict: (y) => movingAverage(y, 3) },
   { name: 'Linear regression', formula: 'ŷ = a + b·(n+1), least squares', predict: linearRegression },
